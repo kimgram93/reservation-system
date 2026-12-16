@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -24,23 +25,35 @@ export default function Home() {
     setLoading(true);
     setErrorMessage("");
 
-    const { data, error } = await supabase
-      .from("nomikai")
-      .select("*");
+    try {
+      console.log("Supabase取得開始");
 
-    // デバッグ用
-    console.log("Supabase data:", data);
-    console.log("Supabase error:", error);
+      const { data, error } = await supabase
+        .from("nomikai")
+        .select("*");
 
-    if (error) {
+      console.log("Supabase data:", data);
+      console.log("Supabase error:", error);
+
+      if (error) {
+        throw error;
+      }
+
+      setNomikais(data ?? []);
+
+    } catch (error) {
       console.error("飲み会取得エラー:", error);
       setNomikais([]);
-      setErrorMessage(error.message);
-    } else {
-      setNomikais(data ?? []);
-    }
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "データの取得に失敗しました。"
+      );
 
-    setLoading(false);
+    } finally {
+      setLoading(false);
+      console.log("読み込み処理終了");
+    }
   };
 
   useEffect(() => {
@@ -51,77 +64,81 @@ export default function Home() {
     <main
       style={{
         minHeight: "100vh",
-        background: "#e7ffd1",
-        padding: "30px 20px 60px",
+        background: "#E6E6E6",
+        padding: "110px 20px 100px",
         fontFamily:
           "Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif",
       }}
     >
-      <div
+      {/* ヘッダー */}
+      <header
         style={{
-          maxWidth: "1000px",
-          margin: "0 auto",
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: "100%",
+          boxSizing: "border-box",
+          background: "#ffffff",
+          padding: "40px 15px 10px",
+          borderBottom: "8px solid #CBB824",
+          zIndex: 1000,
         }}
       >
-        {/* ヘッダー */}
-        <div
+        <h1
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "30px",
-            gap: "20px",
+            margin: 0,
+            color: "#000000",
+            fontSize: "20px",
+            fontWeight: "bold",
+            textAlign: "center",
           }}
         >
-          <div>
-            <h1
-              style={{
-                display: "inline-block",
-                padding: "13px 18px",
-                background: "#245238",
-                borderRadius: "20px",
-                color: "#ffffff",
-                fontSize: "32px",
-              }}
-            >
-              🍻 春合宿飲み部屋リスト{" "}
+          合宿飲み部屋リスト
+        </h1>
+      </header>
 
-              <span style={{display: "inline-block",
-              padding: "13px 18px",
-              background: "#0d7e1c", fontSize: "28px", color: "#ffffff", borderRadius: "40px", fontWeight: "normal", }} >
+      <div style={{ maxWidth: "none", margin: "0 auto" }}>
 
-                {new Date().getMonth() + 1}月{new Date().getDate()}日
-             </span>
-  
-            </h1>
-            
-
-            <p
-              style={{
-                marginTop: "8px",
-                color: "#666",
-              }}
-            >
-              合宿中の飲み会を確認できます
-            </p>
-          </div>
-
-          <Link
-            href="/nomikai-yoyaku"
-            style={{
-              display: "inline-block",
-              padding: "13px 18px",
-              background: "#2563eb",
-              color: "#fff",
-              borderRadius: "10px",
-              textDecoration: "none",
-              fontWeight: "700",
-              whiteSpace: "nowrap",
-            }}
-          >
-            ＋ 飲み会を登録
-          </Link>
+        {/* 注意書き */}
+        <div
+          style={{
+            width: "100%",
+            minHeight: "70px",
+            color: "#002ead",
+            padding: "10px 0",
+            fontSize: "13px",
+          }}
+        >
+          ※ホテルの備品設備の破壊汚し行為、飲み会ルールを破る行為を発見次第、当人と関係している人含めて「夜間部屋からの外室禁止」などの罰則を与えることがあります。
         </div>
+
+        {/* 日付 */}
+        <div
+          style={{
+            fontSize: "15px",
+            color: "#000000",
+            marginBottom: "15px",
+          }}
+        >
+          [{new Date().getMonth() + 1}月
+          {new Date().getDate()}日]
+        </div>
+
+        {/* 再読み込み */}
+        <button
+          onClick={fetchNomikais}
+          style={{
+            marginBottom: "15px",
+            padding: "8px 16px",
+            border: "none",
+            borderRadius: "8px",
+            background: "#ffffff",
+            color: "#333",
+            cursor: "pointer",
+          }}
+        >
+          更新する
+        </button>
 
         {/* 読み込み中 */}
         {loading && (
@@ -129,7 +146,7 @@ export default function Home() {
             style={{
               background: "#fff",
               padding: "30px",
-              borderRadius: "16px",
+              borderRadius: "12px",
               textAlign: "center",
             }}
           >
@@ -137,7 +154,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* Supabaseエラー */}
+        {/* エラー */}
         {!loading && errorMessage && (
           <div
             style={{
@@ -146,22 +163,18 @@ export default function Home() {
               padding: "20px",
               borderRadius: "16px",
               marginBottom: "20px",
+              wordBreak: "break-word",
             }}
           >
             <strong>データ取得エラー</strong>
-
-            <p
-              style={{
-                marginBottom: 0,
-                wordBreak: "break-word",
-              }}
-            >
-              {errorMessage}
-            </p>
+            <p>{errorMessage}</p>
+            <button onClick={fetchNomikais}>
+              もう一度読み込む
+            </button>
           </div>
         )}
 
-        {/* 飲み会がない場合 */}
+        {/* データがない場合 */}
         {!loading &&
           !errorMessage &&
           nomikais.length === 0 && (
@@ -195,52 +208,73 @@ export default function Home() {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(300px, 1fr))",
-                gap: "20px",
+                gridTemplateColumns: "1fr",
+                gap: "12px",
               }}
             >
               {nomikais.map((nomikai) => (
                 <div
                   key={nomikai.id}
                   style={{
-                    background: "#fff",
-                    borderRadius: "16px",
-                    padding: "24px",
-                    boxShadow:
-                      "0 4px 15px rgba(0,0,0,0.08)",
+                    position: "relative",
+                    width: "100%",
+                    minHeight: "180px",
+                    boxSizing: "border-box",
+                    background: "white",
+                    padding: "20px 24px",
+                    borderRadius: "3px",
+                    boxShadow: "0 3px 4px rgba(0,0,0,0.30)",
                   }}
                 >
-                  {/* 飲み会名 */}
-                  <h2
+                  {/* 黄色の装飾 */}
+                  <div
                     style={{
-                      margin: "0 0 15px",
-                      fontSize: "23px",
+                      position: "absolute",
+                      left: "20px",
+                      top: 0,
+                      bottom: 0,
+                      width: "15px",
+                      background:
+                        "linear-gradient(to top left, #ffe100, #fffad3)",
+                    }}
+                  />
+
+                  <div
+                    style={{
+                      position: "relative",
+                      padding: "0 20px",
+                      color: "#444",
+                      left: "10px",
+                      fontSize: "14px",
                     }}
                   >
-                    {nomikai.name}
-                  </h2>
+                    {nomikai.responsible && (
+                      <div>{nomikai.responsible}</div>
+                    )}
+                  </div>
 
                   {/* タグ */}
                   {nomikai.tags &&
                     nomikai.tags.length > 0 && (
                       <div
                         style={{
+                          position: "relative",
+                          left: "30px",
+                          top: "8px",
                           display: "flex",
                           flexWrap: "wrap",
                           gap: "6px",
-                          marginBottom: "18px",
                         }}
                       >
-                        {nomikai.tags.map((tag) => (
+                        {nomikai.tags.map((tag, index) => (
                           <span
-                            key={tag}
+                            key={`${tag}-${index}`}
                             style={{
-                              padding: "5px 10px",
+                              padding: "1px 10px",
                               borderRadius: "20px",
-                              background: "#dbeafe",
-                              color: "#1d4ed8",
-                              fontSize: "12px",
+                              background: "#fef2db",
+                              color: "#ca9d20",
+                              fontSize: "9px",
                               fontWeight: "700",
                             }}
                           >
@@ -250,65 +284,88 @@ export default function Home() {
                       </div>
                     )}
 
-                  {/* 情報 */}
+                  {/* 飲み会名 */}
+                  <h2
+                    style={{
+                      position: "relative",
+                      padding: "25px 30px 0",
+                      letterSpacing: "2px",
+                      fontWeight: "bold",
+                      fontSize: "26px",
+                      marginBottom: "15px",
+                    }}
+                  >
+                    {nomikai.name}
+                  </h2>
+
+                  {/* 説明 */}
+                  {nomikai.description && (
+                    <div
+                      style={{
+                        position: "relative",
+                        marginTop: "-5px",
+                        left: "30px",
+                        padding: "10px 0 20px",
+                        color: "#555",
+                        lineHeight: "1.6",
+                        fontSize: "12px",
+                      }}
+                    >
+                      - {nomikai.description} -
+                    </div>
+                  )}
+
+                  {/* 部屋・時間 */}
                   <div
                     style={{
+                      position: "relative",
                       display: "grid",
-                      gap: "10px",
+                      justifyContent: "end",
+                      paddingRight: "10px",
                       color: "#444",
                       fontSize: "14px",
                     }}
                   >
                     {nomikai.room && (
                       <div>
-                        🏠 <strong>部屋：</strong>
+                        <strong>部屋：</strong>
                         {nomikai.room}
-                      </div>
-                    )}
-
-                    {nomikai.responsible && (
-                      <div>
-                        👤 <strong>責任者：</strong>
-                        {nomikai.responsible}
-                      </div>
-                    )}
-
-                    {nomikai.date && (
-                      <div>
-                        📅 <strong>日付：</strong>
-                        {nomikai.date}
                       </div>
                     )}
 
                     {nomikai.time && (
                       <div>
-                        🕐 <strong>開始：</strong>
-                        {nomikai.time.slice(0, 5)}
+                        <strong>時間：</strong>
+                        {nomikai.time}
                       </div>
                     )}
                   </div>
-
-                  {/* 説明 */}
-                  {nomikai.description && (
-                    <div
-                      style={{
-                        marginTop: "18px",
-                        padding: "14px",
-                        background: "#f8fafc",
-                        borderRadius: "10px",
-                        color: "#555",
-                        lineHeight: "1.6",
-                        fontSize: "14px",
-                      }}
-                    >
-                      {nomikai.description}
-                    </div>
-                  )}
                 </div>
               ))}
             </div>
           )}
       </div>
+
+      {/* 右下の追加ボタン */}
+      <Link
+        href="/nomikai-yoyaku"
+        style={{
+          position: "fixed",
+          right: "20px",
+          bottom: "40px",
+          zIndex: 1000,
+          background: "#CBB824",
+          color: "white",
+          padding: "14px 20px",
+          borderRadius: "50px",
+          textDecoration: "none",
+          fontWeight: "bold",
+          fontSize: "32px",
+          boxShadow: "0 4px 10px rgba(0,0,0,0.2)",
+        }}
+      >
+        ＋
+      </Link>
     </main>
   );
 }
